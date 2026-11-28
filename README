@@ -1,3 +1,77 @@
+HetNack
+-------
+
+HetNack is Chad Pierce's fork of NetHack. The default branch, NetHack-5.0,
+holds both HetNack features and merges from the official NetHack-5.0 branch.
+Keep all pushes, issues, and any pull requests within chadpierce/HetNack.
+The NetHack project notes below describe the original project. Use the
+HetNack workflow here for fork development and reporting bugs.
+
+Maintainer checkout
+-------------------
+
+    git clone -c 'core.sshCommand=ssh -i ~/.ssh/hetnack -o IdentitiesOnly=yes -o BatchMode=yes' \
+        -c remote.pushDefault=origin git@github.com:chadpierce/HetNack.git
+    cd HetNack
+    git remote -v
+
+Both origin entries should point to chadpierce/HetNack. This clone uses the
+fork's deploy key and needs only the origin remote.
+
+Develop a HetNack feature
+-------------------------
+
+Start from an up-to-date NetHack-5.0 with a clean working tree.
+
+    git switch NetHack-5.0
+    git pull --ff-only origin NetHack-5.0
+    git switch -c feature/my-change
+
+Commit and test the feature on that branch. To integrate it into HetNack:
+
+    git switch NetHack-5.0
+    git pull --ff-only origin NetHack-5.0
+    git merge --no-ff feature/my-change
+    git push origin NetHack-5.0
+
+Bring in official NetHack changes
+---------------------------------
+
+Start with a clean working tree. The comparison URL below belongs to
+HetNack. Its left side names the official branch, so base_commit.sha is the
+exact official tip even when both projects have added commits. GitHub
+shares commit objects across the fork network. Fetch that tip through
+origin and review the incoming commits before merging.
+
+    git switch NetHack-5.0
+    git pull --ff-only origin NetHack-5.0
+    compare_url=https://api.github.com/repos/chadpierce/HetNack/compare/NetHack:NetHack-5.0...NetHack-5.0
+    tip=$(curl -fsS "$compare_url" | python3 -c 'import json, sys; print(json.load(sys.stdin)["base_commit"]["sha"])') &&
+        git fetch --no-tags origin "$tip" &&
+        git log --oneline "HEAD..$tip"
+
+If the lookup or fetch fails, stop and retry. An empty log after a
+successful fetch means HetNack already contains every official commit.
+Otherwise, in the same shell, start the merge and inspect the result:
+
+    git merge --no-ff --no-commit "$tip"
+    git status
+
+Resolve conflicts locally, preserving HetNack features alongside the
+incoming fixes. Stage each resolution with git add. Review the staged
+diff, build the game for your platform, and test the affected features.
+Use git merge --abort to cancel an in-progress merge. When satisfied:
+
+    git commit -m "Merge official NetHack-5.0 updates into HetNack"
+    git push origin NetHack-5.0
+
+A merge preserves both projects' commit histories for the next update.
+If a push is rejected because HetNack advanced, fetch and merge the new
+origin/NetHack-5.0, then retest and push normally.
+
+NetHack project notes
+=====================
+
          NetHack 5.0.1 -- General information
 
 
