@@ -44,13 +44,16 @@ Things to try:
 * Use / then ? and enter "red dragon", "floating eye", "Excalibur" or
   "two-handed sword". Inspect a visible creature via / on the map, or use
   / then i for an inventory item. These screens show game data immediately.
-  Actual equipment includes enchantment, armor comparisons and weapon
-  ranges. The named-item reference uses base equipment.
+  Recognized equipment shows base stats until fully identified. Identify
+  each item to see its enchantment, BUC status and adjusted bonuses.
+  Comparisons apply this rule separately to each piece of equipment.
+  The named-item reference always uses base equipment.
 * In a disposable wizard game, enter #wizloaddes and type "hetnack-shop".
   This replaces the current level. The west room contains +3 plate mail,
   a two-handed sword, a floating eye corpse, and a potion matching one
-  for sale in the east room. Pick up the mail and compare its predicted
-  AC against your actual AC after wearing it.
+  for sale in the east room. Pick up the mail and inspect it for its base armor bonus.
+  Use #wizidentify, inspect it again for its +3 enchantment, and compare
+  the predicted AC with your AC after wearing it.
 * Eat the floating eye corpse while fresh. Ctrl-X shows the turn when
   you gained telepathy. Save with S, relaunch with the same command, and
   check the journal again. Journal entries record observed events. Gear

@@ -979,6 +979,29 @@ monster_reference(winid win, struct permonst *pm)
     }
 }
 
+/* Build the same unmodified specimen for a named lookup and for comparing
+   a recognizable item whose individual properties are still unknown. */
+staticfn struct obj
+base_specimen(int typ)
+{
+    struct obj obj = { 0 };
+
+    obj.otyp = typ;
+    obj.oclass = objects[typ].oc_class;
+    obj.owt = objects[typ].oc_weight;
+    obj.corpsenm = NON_PM;
+    obj.quan = 1L;
+    return obj;
+}
+
+staticfn boolean
+recognizes_type(struct obj *obj)
+{
+    return obj->dknown && objects[obj->otyp].oc_name_known
+           && ((obj->otyp != AMULET_OF_YENDOR
+                && obj->otyp != FAKE_AMULET_OF_YENDOR) || obj->known);
+}
+
 staticfn void
 weapon_reference(winid win, struct obj *obj, const char *label)
 {
@@ -1140,20 +1163,30 @@ item_use_hint(int typ)
 }
 
 staticfn void
-item_reference(winid win, struct obj *obj, boolean type_only)
+item_reference(winid win, struct obj *item, boolean type_only)
 {
-    struct objclass *oc = &objects[obj->otyp];
+    struct obj base, *obj = item;
+    struct objclass *oc = &objects[item->otyp];
     char buf[BUFSZ];
-    boolean saved_override = iflags.override_ID;
-    const char *hint = item_use_hint(obj->otyp);
+    boolean identified = !type_only && !not_fully_identified(item);
+    const char *hint = item_use_hint(item->otyp);
 
-    if (type_only) {
+    if (!type_only && !identified) {
+        putstr(win, ATR_BOLD, simpleonames(item));
+        if (!recognizes_type(item)) {
+            putstr(win, 0, "Item type unknown.");
+            return;
+        }
+        base = base_specimen(item->otyp);
+        obj = &base;
+        putstr(win, 0, "Unidentified item: base stats only.");
+    } else if (type_only) {
         putstr(win, ATR_BOLD, obj->oartifact ? artiname(obj->oartifact)
                                              : safe_typename(obj->otyp));
     } else {
-        iflags.override_ID = TRUE;
         putstr(win, ATR_BOLD, doname(obj));
-        iflags.override_ID = saved_override;
+        putstr(win, 0, obj->blessed ? "Status: blessed"
+                       : obj->cursed ? "Status: cursed" : "Status: uncursed");
     }
     Sprintf(buf, "Base price %ld zm   Weight %u   Material: %s",
             arti_cost(obj), obj->owt, materialnm[oc->oc_material]);
@@ -1168,36 +1201,57 @@ item_reference(winid win, struct obj *obj, boolean type_only)
     }
     if (obj->oclass == ARMOR_CLASS) {
         struct obj *worn = wearmask_to_obj(armcat_to_wornmask(oc->oc_armcat));
-        int delta = (worn ? ARM_BONUS(worn) : 0) - ARM_BONUS(obj);
+        boolean worn_identified = worn && !not_fully_identified(worn);
+        int delta;
 
         Sprintf(buf, "Armor bonus %+d   Magic cancellation %d",
                 ARM_BONUS(obj), oc->a_can);
         putstr(win, 0, buf);
         if (type_only)
             return;
-        if (worn && worn != obj && worn->cursed)
+        if (worn_identified && worn != item && worn->cursed)
             putstr(win, 0, "The armor in this slot is cursed.");
         if (is_shield(obj) && uwep && bimanual(uwep))
             putstr(win, 0, "Free a hand before equipping this shield.");
-        if (worn == obj)
+        if (worn == item) {
             putstr(win, 0, "Currently worn.");
-        else if (abs(u.uac) == AC_MAX) {
+            return;
+        }
+        if (worn && !recognizes_type(worn)) {
+            putstr(win, 0, "Worn armor type unknown.");
+            return;
+        }
+        delta = (worn_identified ? ARM_BONUS(worn)
+                 : worn ? objects[worn->otyp].a_ac : 0) - ARM_BONUS(obj);
+        if (!identified || (worn && !worn_identified)) {
+            Snprintf(buf, sizeof buf, "Compared with %s: estimated AC change %+d",
+                     worn ? simpleonames(worn) : "empty slot", delta);
+            putstr(win, 0, buf);
+            putstr(win, 0, "Unidentified armor uses its base bonus. Lower AC is better.");
+        } else if (abs(u.uac) == AC_MAX) {
             Sprintf(buf, "Change from armor alone: %+d AC (current AC is capped)", delta);
             putstr(win, 0, buf);
         } else {
             Snprintf(buf, sizeof buf, "Replacing %s: AC %d -> %d (lower is better)",
-                     worn ? actualoname(worn) : "empty slot", u.uac,
+                     worn ? simpleonames(worn) : "empty slot", u.uac,
                      LIMIT_TO_RANGE_INT(-AC_MAX, AC_MAX, u.uac + delta));
             putstr(win, 0, buf);
         }
     } else if (obj->oclass == WEAPON_CLASS || is_weptool(obj)) {
         weapon_reference(win, obj, "Inspecting");
-        if (!type_only && uwep && uwep != obj
-            && (uwep->oclass == WEAPON_CLASS || is_weptool(uwep)))
-            weapon_reference(win, uwep, "Wielded");
+        if (!type_only && uwep && uwep != item
+            && (uwep->oclass == WEAPON_CLASS || is_weptool(uwep))) {
+            if (!recognizes_type(uwep))
+                putstr(win, 0, "Wielded weapon type unknown.");
+            else if (not_fully_identified(uwep)) {
+                struct obj wielded_base = base_specimen(uwep->otyp);
+                weapon_reference(win, &wielded_base, "Wielded (base stats)");
+            } else
+                weapon_reference(win, uwep, "Wielded");
+        }
         if (is_launcher(obj))
             putstr(win, 0, "These are melee dice. Fired damage uses the ammunition.");
-        putstr(win, 0, "Base ranges include enchantment and erosion. Special effects vary.");
+        putstr(win, 0, "Identified weapons include enchantment and erosion. Special effects vary.");
     } else if (obj->otyp == CORPSE && ismnum(obj->corpsenm)) {
         monster_reference(win, &mons[obj->corpsenm]);
     } else if (obj->oclass == FOOD_CLASS) {
@@ -2251,7 +2305,7 @@ do_look(int mode, coord *click_cc)
             *out_str = '\0';
             for (invobj = gi.invent; invobj; invobj = invobj->nobj)
                 if (invobj->invlet == invlet) {
-                    Strcpy(out_str, actualoname(invobj));
+                    Strcpy(out_str, simpleonames(invobj));
                     break;
                 }
             if (*out_str)
@@ -2273,7 +2327,8 @@ do_look(int mode, coord *click_cc)
                 const char *rest = NULL;
                 int mon = name_to_monplus(out_str, &rest, NULL);
 
-                struct obj example = { 0 }, *item = NULL;
+                struct obj example, *item = NULL;
+                int artifact_id = 0;
                 short typ;
                 const char *artifact;
 
@@ -2283,7 +2338,7 @@ do_look(int mode, coord *click_cc)
                     if (artifact) {
                         for (i = 1; i <= NROFARTIFACTS; ++i)
                             if (!strcmp(artiname(i), artifact)) {
-                                example.oartifact = i;
+                                artifact_id = i;
                                 break;
                             }
                     } else {
@@ -2293,11 +2348,8 @@ do_look(int mode, coord *click_cc)
                                 break;
                     }
                     if (typ < NUM_OBJECTS) {
-                        example.otyp = typ;
-                        example.oclass = objects[typ].oc_class;
-                        example.owt = objects[typ].oc_weight;
-                        example.corpsenm = NON_PM;
-                        example.quan = 1L;
+                        example = base_specimen(typ);
+                        example.oartifact = artifact_id;
                         item = &example;
                     }
                 }
@@ -2407,7 +2459,7 @@ do_look(int mode, coord *click_cc)
                         item = NULL;
                 }
                 if (item)
-                    Strcpy(temp_buf, actualoname(item));
+                    Strcpy(temp_buf, simpleonames(item));
                 (void) checkfile(temp_buf, supplemental_pm, item,
                                  (ans == LOOK_VERBOSE) ? chkfilDontAsk
                                                        : chkfilNone,
