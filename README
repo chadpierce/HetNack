@@ -37,37 +37,16 @@ Commit and test the feature on that branch. To integrate it into HetNack:
 Bring in official NetHack changes
 ---------------------------------
 
-Start with a clean working tree. The comparison URL below belongs to
-HetNack. Its left side names the official branch, so base_commit.sha is the
-exact official tip even when both projects have added commits. GitHub
-shares commit objects across the fork network. Fetch that tip through
-origin and review the incoming commits before merging.
+Use the repository's sync-nethack skill for official updates. In Claude
+Code, run /sync-nethack. The full procedure is also available at
+.claude/skills/sync-nethack/SKILL.md for manual use.
 
-    git switch NetHack-5.0
-    git pull --ff-only origin NetHack-5.0
-    compare_url=https://api.github.com/repos/chadpierce/HetNack/compare/NetHack:NetHack-5.0...NetHack-5.0
-    tip=$(curl -fsS "$compare_url" | python3 -c 'import json, sys; print(json.load(sys.stdin)["base_commit"]["sha"])') &&
-        git fetch --no-tags origin "$tip" &&
-        git log --oneline "HEAD..$tip"
-
-If the lookup or fetch fails, stop and retry. An empty log after a
-successful fetch means HetNack already contains every official commit.
-Otherwise, in the same shell, start the merge and inspect the result:
-
-    git merge --no-ff --no-commit "$tip"
-    git status
-
-Resolve conflicts locally, preserving HetNack features alongside the
-incoming fixes. Stage each resolution with git add. Review the staged
-diff, build the game for your platform, and test the affected features.
-Use git merge --abort to cancel an in-progress merge. When satisfied:
-
-    git commit -m "Merge official NetHack-5.0 updates into HetNack"
-    git push origin NetHack-5.0
-
-A merge preserves both projects' commit histories for the next update.
-If a push is rejected because HetNack advanced, fetch and merge the new
-origin/NetHack-5.0, then retest and push normally.
+The skill reads the official branch tip through HetNack's comparison API
+and fetches that commit from origin. Before merging, review incoming
+changes against the fork's customizations, including behavior shared
+across different files. Chad reviews major features and decides how to
+handle any change to custom behavior. Test affected features before
+pushing the merge to HetNack.
 
 NetHack project notes
 =====================
