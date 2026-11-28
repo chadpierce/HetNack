@@ -697,11 +697,7 @@ itemactions(struct obj *otmp)
                    "Zap this wand to release its magic");
 
     /* ?: Look up an item in the game's database */
-    if (ia_checkfile(otmp)) {
-        Sprintf(buf, "Look up information about %s",
-                (otmp->quan > 1L) ? "these" : "this");
-        ia_addmenu(win, IA_WHATIS_OBJ, '/', buf);
-    }
+    ia_addmenu(win, IA_WHATIS_OBJ, '/', "Inspect stats and encyclopedia entry");
 
     Sprintf(buf, "Do what with %s?", the(cxname(otmp)));
     end_menu(win, buf);

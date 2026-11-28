@@ -5430,6 +5430,21 @@ shop_object(coordxy x, coordxy y)
                : (struct obj *) 0;
 }
 
+/* Learn the appearance of merchandise when the hero can read its label. */
+void
+read_shop_label(struct obj *obj)
+{
+    int nocharge;
+
+    if (Blind || Hallucination || !*u.ushops || obj->where != OBJ_FLOOR
+        || objects[obj->otyp].oc_name_known || !cansee(obj->ox, obj->oy))
+        return;
+    if (get_cost_of_shop_item(obj, &nocharge) > 0 && !nocharge) {
+        obj->dknown = 1;
+        discover_object(obj->otyp, TRUE, TRUE, FALSE);
+    }
+}
+
 /* give price quotes for all objects linked to this one (ie, on this spot) */
 void
 price_quote(struct obj *first_obj)
@@ -5456,6 +5471,10 @@ price_quote(struct obj *first_obj)
             continue;
         cost = (otmp->no_charge || otmp == uball || otmp == uchain) ? 0L
                  : get_cost(otmp, shkp);
+        if (cost > 0 && !otmp->no_charge) {
+            observe_object(otmp);
+            discover_object(otmp->otyp, TRUE, TRUE, FALSE);
+        }
         contentsonly = !cost;
         if (Has_contents(otmp))
             cost += contained_cost(otmp, shkp, 0L, FALSE, FALSE);

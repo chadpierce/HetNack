@@ -179,6 +179,7 @@ extern int arti_speak(struct obj *);
 extern boolean artifact_light(struct obj *);
 extern long spec_m2(struct obj *);
 extern boolean artifact_has_invprop(struct obj *, uchar);
+extern void artifact_reference(winid, struct obj *) NONNULLARG2;
 extern long arti_cost(struct obj *) NONNULLARG1;
 extern struct obj *what_gives(long *) NONNULLARG1;
 extern const char *glow_color(int);
@@ -1292,6 +1293,7 @@ extern int itemactions(struct obj *otmp) NONNULLARG1;
 
 /* ### insight.c ### */
 
+extern void note_intrinsic(int, const char *) NONNULLARG2;
 extern int doattributes(void);
 extern void enlightenment(int, int);
 extern void youhiding(boolean, int);
@@ -2380,6 +2382,7 @@ extern void check_perm_invent_again(void);
 #endif
 
 /* ### pager.c ### */
+extern const char *attack_effect(int);
 
 extern char *self_lookat(char *) NONNULL NONNULLARG1;
 extern char *monhealthdescr(struct monst *mon, boolean,
@@ -2389,7 +2392,7 @@ extern boolean object_from_map(int, coordxy, coordxy,
                                struct obj **) NONNULLPTRS;
 extern const char *waterbody_name(coordxy, coordxy) NONNULL;
 extern char *ice_descr(coordxy, coordxy, char *) NONNULL NONNULLARG3;
-extern boolean ia_checkfile(struct obj *) NONNULLARG1;
+
 extern int do_screen_description(coord, boolean, int, char *, const char **,
                                  struct permonst **) NONNULLARG45;
 extern int do_look(int, coord *);
@@ -3007,6 +3010,7 @@ extern boolean costly_spot(coordxy, coordxy);
    so it cannot be NONNULLARG1 */
 extern boolean costly_adjacent(struct monst *, coordxy, coordxy) NO_NNARGS;
 extern struct obj *shop_object(coordxy, coordxy);
+extern void read_shop_label(struct obj *) NONNULLARG1;
 extern void price_quote(struct obj *) NONNULLARG1;
 extern void shk_chat(struct monst *) NONNULLARG1;
 extern void check_unpaid_usage(struct obj *, boolean) NONNULLARG1;
@@ -3282,6 +3286,7 @@ extern boolean u_teleport_mon(struct monst *, boolean) NONNULLARG1;
 
 /* ### timeout.c ### */
 
+extern const char *property_name(int);
 extern const char *property_by_index(int, int *) NO_NNARGS;
 extern void burn_away_slime(void);
 extern void nh_timeout(void);
@@ -3761,6 +3766,7 @@ extern int vms_get_saved_games(const char *, char ***);
 
 extern const char *weapon_descr(struct obj *) NONNULLARG1;
 extern int hitval(struct obj *, struct monst *) NONNULLARG12;
+extern void weapon_damage_range(struct obj *, boolean, int *, int *) NONNULLPTRS;
 extern int dmgval(struct obj *, struct monst *) NONNULLARG12;
 extern int special_dmgval(struct monst *, struct monst *, long, long *) NONNULLARG12;
 extern void silver_sears(struct monst *, struct monst *, long) NONNULLARG2;

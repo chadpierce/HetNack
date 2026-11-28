@@ -2316,6 +2316,69 @@ arti_cost(struct obj *otmp)
         return (100L * (long) objects[otmp->otyp].oc_cost);
 }
 
+void
+artifact_reference(winid win, struct obj *obj)
+{
+    const struct artifact *art = get_artifact(obj);
+    static const struct {
+        unsigned long flag;
+        const char *name;
+    } powers[] = {
+        { SPFX_SEARCH, "automatic searching" }, { SPFX_WARN, "warning" },
+        { SPFX_DRLI, "level drain" }, { SPFX_BEHEAD, "beheading" },
+        { SPFX_HALRES, "hallucination resistance" }, { SPFX_ESP, "telepathy" },
+        { SPFX_STLTH, "stealth" }, { SPFX_REGEN, "regeneration" },
+        { SPFX_EREGEN, "energy regeneration" }, { SPFX_HSPDAM, "half spell damage" },
+        { SPFX_HPHDAM, "half physical damage" }, { SPFX_TCTRL, "teleport control" },
+        { SPFX_LUCK, "luck" }, { SPFX_XRAY, "x-ray vision" },
+        { SPFX_REFLECT, "reflection" }, { SPFX_PROTECT, "protection" }
+    };
+    static const char *const invocations[] = {
+        "taming", "healing", "energy boost", "untrapping", "recharging",
+        "level teleport", "create portal", "enlightenment", "create ammo",
+        "banishment", "fling poison", "firestorm", "snowstorm", "blinding ray"
+    };
+    char buf[BUFSZ];
+    int i;
+
+    if (art->attk.damn || art->attk.damd) {
+        Sprintf(buf, "Artifact attack against eligible targets: %s",
+                attack_effect(art->attk.adtyp));
+        if (art->attk.damd)
+            Sprintf(eos(buf), " (+1d%u damage)", art->attk.damd);
+        else
+            Strcat(buf, " (double damage)");
+        putstr(win, 0, buf);
+        if (art->attk.damn) {
+            Sprintf(buf, "Artifact hit bonus against eligible targets: +1d%u",
+                    art->attk.damn);
+            putstr(win, 0, buf);
+        }
+    }
+    if (art->defn.adtyp) {
+        Sprintf(buf, "Equipped defense: %s", attack_effect(art->defn.adtyp));
+        putstr(win, 0, buf);
+    }
+    if (art->cary.adtyp) {
+        Sprintf(buf, "Carried defense: %s", attack_effect(art->cary.adtyp));
+        putstr(win, 0, buf);
+    }
+    for (i = 0; i < SIZE(powers); ++i) {
+        if ((art->spfx | art->cspfx) & powers[i].flag) {
+            Sprintf(buf, "%s: %s", (art->cspfx & powers[i].flag)
+                    ? "While carried" : "While equipped", powers[i].name);
+            putstr(win, 0, buf);
+        }
+    }
+    if (art->inv_prop) {
+        i = art->inv_prop - TAMING;
+        Sprintf(buf, "Invoke: %s", art->inv_prop <= LAST_PROP
+                ? property_name(art->inv_prop)
+                : IndexOk(i, invocations) ? invocations[i] : "special power");
+        putstr(win, 0, buf);
+    }
+}
+
 staticfn uchar
 abil_to_adtyp(long *abil)
 {

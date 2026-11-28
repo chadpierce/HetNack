@@ -4340,6 +4340,7 @@ look_here(
         if (dfeature && !skip_dfeature)
             pline1(fbuf);
         read_engr_at(u.ux, u.uy); /* Eric Backus */
+        read_shop_label(otmp);
         You("%s here %s.", verb, doname_with_price(otmp));
         iflags.last_msg = PLNMSG_ONE_ITEM_HERE;
         if (otmp->otyp == CORPSE)
@@ -4366,6 +4367,7 @@ look_here(
                 putstr(tmpwin, 0, buf);
                 break;
             }
+            read_shop_label(otmp);
             putstr(tmpwin, 0,
                    (puzzling_count) ? doname_with_price_and_cgender(otmp)
                                     : doname_with_price(otmp));

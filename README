@@ -18,6 +18,53 @@ Maintainer checkout
 Both origin entries should point to chadpierce/HetNack. This clone uses the
 fork's deploy key and needs only the origin remote.
 
+Playtest the HetNack features (Linux terminal)
+---------------------------------------------
+
+The feature/playtest branch includes a single-user tty build. From the
+repository root, configure and build with a C compiler, make, ncurses
+development headers and gzip installed:
+
+    (cd sys/unix && sh setup.sh hints/hetnack-playtest)
+    make -j4
+
+For a first installation, run "make install". The default location is
+~/.local/share/hetnack-playtest. For an existing installation, use
+"make update" to preserve saves. The upstream install target clears the
+installation directory. Quit or save an active game before updating.
+
+Launch a regular run with ~/.local/share/hetnack-playtest/games/nethack.
+For a repeatable wizard-mode playtest, from the repository root run:
+
+    NETHACKOPTIONS="$PWD/test/hetnack-playtest.nh" \
+        ~/.local/share/hetnack-playtest/games/nethack -D
+
+Things to try:
+
+* Use / then ? and enter "red dragon", "floating eye", "Excalibur" or
+  "two-handed sword". Inspect a visible creature via / on the map, or use
+  / then i for an inventory item. These screens show game data immediately.
+  Actual equipment includes enchantment, armor comparisons and weapon
+  ranges. The named-item reference uses base equipment.
+* In a disposable wizard game, enter #wizloaddes and type "hetnack-shop".
+  This replaces the current level. The west room contains +3 plate mail,
+  a two-handed sword, a floating eye corpse, and a potion matching one
+  for sale in the east room. Pick up the mail and compare its predicted
+  AC against your actual AC after wearing it.
+* Eat the floating eye corpse while fresh. Ctrl-X shows the turn when
+  you gained telepathy. Save with S, relaunch with the same command, and
+  check the journal again. Journal entries record observed events. Gear
+  changes do not add entries. In an older save, history begins with
+  events recorded by this build.
+* Inside the shop, look at the merchandise with : while standing on it.
+  The matching potion outside the shop is now identified for this run.
+  Check discoveries with the backslash key. Check price, billing and
+  identification separately by inspecting, picking up and returning stock.
+* Use #wizloaddes with "soko4-1" to preview the vault. In ordinary games
+  it is one of the two Sokoban entrance variants. Try the guarded passage
+  and the dart gallery. Normal branch travel leads to the original upper
+  floors and prize. Direct wizard loading previews only the floor layout.
+
 Develop a HetNack feature
 -------------------------
 

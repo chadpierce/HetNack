@@ -1060,8 +1060,18 @@ adjabil(int oldlevel, int newlevel)
                     You_feel("less %s!", abil->gainstr);
             }
         }
-        if (prevabil != *(abil->ability)) /* it changed */
+        if (prevabil != *(abil->ability)) {
+            int prop;
+            if (!!(prevabil & INTRINSIC) != !!(*abil->ability & INTRINSIC)) {
+                for (prop = 1; prop <= LAST_PROP; ++prop)
+                    if (abil->ability == &u.uprops[prop].intrinsic) {
+                        note_intrinsic(prop, (*abil->ability & INTRINSIC)
+                                       ? "Gained innate ability:" : "Lost innate ability:");
+                        break;
+                    }
+            }
             postadjabil(abil->ability);
+        }
         abil++;
     }
 

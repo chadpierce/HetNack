@@ -758,6 +758,8 @@ attrcurse(void)
     default:
         break;
     }
+    if (ret)
+        note_intrinsic(ret, "Lost intrinsic:");
     return ret;
 }
 

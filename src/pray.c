@@ -1315,17 +1315,21 @@ pleased(aligntyp g_align)
                      "Thou hast pleased me with thy progress,");
             if (!(HTelepat & INTRINSIC)) {
                 HTelepat |= FROMOUTSIDE;
+                note_intrinsic(TELEPAT, "Divine gift:");
                 pline(msg, "Telepathy");
                 if (Blind)
                     see_monsters();
             } else if (!(HFast & INTRINSIC)) {
                 HFast |= FROMOUTSIDE;
+                note_intrinsic(FAST, "Divine gift:");
                 pline(msg, "Speed");
             } else if (!(HStealth & INTRINSIC)) {
                 HStealth |= FROMOUTSIDE;
+                note_intrinsic(STEALTH, "Divine gift:");
                 pline(msg, "Stealth");
             } else {
                 if (!(HProtection & INTRINSIC)) {
+                    note_intrinsic(PROTECTION, "Divine gift:");
                     HProtection |= FROMOUTSIDE;
                     if (!u.ublessed)
                         u.ublessed = rn1(3, 2);

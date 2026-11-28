@@ -208,23 +208,12 @@ hitval(struct obj *otmp, struct monst *mon)
  * October 2000: It didn't.  Oh, well.
  */
 
-/*
- *      dmgval returns an integer representing the damage bonuses
- *      of "otmp" against the monster.
- */
-int
-dmgval(struct obj *otmp, struct monst *mon)
+/* Some weapon types add a second damage roll to the die in objects[]. */
+staticfn void
+extra_weapon_dice(int otyp, boolean large, int *count, int *sides)
 {
-    int tmp = 0, otyp = otmp->otyp;
-    struct permonst *ptr = mon->data;
-    boolean Is_weapon = (otmp->oclass == WEAPON_CLASS || is_weptool(otmp));
-
-    if (otyp == CREAM_PIE)
-        return 0;
-
-    if (bigmonst(ptr)) {
-        if (objects[otyp].oc_wldam)
-            tmp = rnd(objects[otyp].oc_wldam);
+    *count = *sides = 0;
+    if (large) {
         switch (otyp) {
         case IRON_CHAIN:
         case CROSSBOW_BOLT:
@@ -233,36 +222,38 @@ dmgval(struct obj *otmp, struct monst *mon)
         case RUNESWORD:
         case ELVEN_BROADSWORD:
         case BROADSWORD:
-            tmp++;
+            *count = *sides = 1;
             break;
 
         case FLAIL:
         case RANSEUR:
         case VOULGE:
-            tmp += rnd(4);
+            *count = 1;
+            *sides = 4;
             break;
 
         case ACID_VENOM:
         case HALBERD:
         case SPETUM:
-            tmp += rnd(6);
+            *count = 1;
+            *sides = 6;
             break;
 
         case BATTLE_AXE:
         case BARDICHE:
         case TRIDENT:
-            tmp += d(2, 4);
+            *count = 2;
+            *sides = 4;
             break;
 
         case TSURUGI:
         case DWARVISH_MATTOCK:
         case TWO_HANDED_SWORD:
-            tmp += d(2, 6);
+            *count = 2;
+            *sides = 6;
             break;
         }
     } else {
-        if (objects[otyp].oc_wsdam)
-            tmp = rnd(objects[otyp].oc_wsdam);
         switch (otyp) {
         case IRON_CHAIN:
         case CROSSBOW_BOLT:
@@ -272,7 +263,7 @@ dmgval(struct obj *otmp, struct monst *mon)
         case FLAIL:
         case SPETUM:
         case TRIDENT:
-            tmp++;
+            *count = *sides = 1;
             break;
 
         case BATTLE_AXE:
@@ -286,14 +277,57 @@ dmgval(struct obj *otmp, struct monst *mon)
         case ELVEN_BROADSWORD:
         case RUNESWORD:
         case VOULGE:
-            tmp += rnd(4);
+            *count = 1;
+            *sides = 4;
             break;
 
         case ACID_VENOM:
-            tmp += rnd(6);
+            *count = 1;
+            *sides = 6;
             break;
         }
     }
+}
+
+void
+weapon_damage_range(struct obj *obj, boolean large, int *low, int *high)
+{
+    int count, sides;
+    int base = large ? objects[obj->otyp].oc_wldam : objects[obj->otyp].oc_wsdam;
+
+    extra_weapon_dice(obj->otyp, large, &count, &sides);
+    *low = max(0, (base != 0) + count + obj->spe);
+    *high = max(0, base + count * sides + obj->spe);
+    if (*low)
+        *low = max(1, *low - (int) greatest_erosion(obj));
+    if (*high)
+        *high = max(1, *high - (int) greatest_erosion(obj));
+}
+
+/*
+ *      dmgval returns an integer representing the damage bonuses
+ *      of "otmp" against the monster.
+ */
+int
+dmgval(struct obj *otmp, struct monst *mon)
+{
+    int tmp = 0, otyp = otmp->otyp;
+    struct permonst *ptr = mon->data;
+    boolean Is_weapon = (otmp->oclass == WEAPON_CLASS || is_weptool(otmp));
+
+    int base = bigmonst(ptr) ? objects[otyp].oc_wldam : objects[otyp].oc_wsdam;
+    int count, sides;
+
+    if (otyp == CREAM_PIE)
+        return 0;
+
+    if (base)
+        tmp = rnd(base);
+    extra_weapon_dice(otyp, bigmonst(ptr), &count, &sides);
+    if (sides == 1)
+        ++tmp;
+    else if (count)
+        tmp += d(count, sides);
     if (Is_weapon) {
         tmp += otmp->spe;
         /* negative enchantment mustn't produce negative damage */

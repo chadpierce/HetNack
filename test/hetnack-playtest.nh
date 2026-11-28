@@ -1,0 +1,3 @@
+# Reproducible character for the HetNack wizard playtest.
+OPTIONS=role:Valkyrie,race:human,gender:female,align:neutral
+OPTIONS=!legacy,!autopickup,!tutorial,!tips

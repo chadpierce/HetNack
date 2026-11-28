@@ -381,6 +381,37 @@ N_times(long n, char *outbuf)
 }
 
 void
+note_intrinsic(int prop, const char *event)
+{
+    char buf[BUFSZ];
+
+    Snprintf(buf, sizeof buf, "%s %s", event, property_name(prop));
+    gamelog_add(LL_INTRINSIC, svm.moves, buf);
+}
+
+#ifdef CHRONICLE
+staticfn void
+intrinsic_journal(void)
+{
+    struct gamelog_line *entry;
+    char buf[BUFSZ];
+    boolean any = FALSE;
+
+    enlght_out("");
+    enlght_out("Intrinsic journal:");
+    for (entry = gg.gamelog; entry; entry = entry->next) {
+        if (entry->flags == LL_INTRINSIC) {
+            Snprintf(buf, sizeof buf, " Turn %ld: %s", entry->turn, entry->text);
+            enlght_out(buf);
+            any = TRUE;
+        }
+    }
+    if (!any)
+        enlght_out(" No observations recorded yet.");
+}
+#endif
+
+void
 enlightenment(
     int mode,  /* BASICENLIGHTENMENT | MAGICENLIGHTENMENT (| both) */
     int final) /* ENL_GAMEINPROGRESS:0, ENL_GAMEOVERALIVE, ENL_GAMEOVERDEAD */
@@ -411,6 +442,9 @@ enlightenment(
         basics_enlightenment(mode, final);
         /* strength, dexterity, &c */
         characteristics_enlightenment(mode, final);
+#ifdef CHRONICLE
+        intrinsic_journal();
+#endif
     }
     /* expanded status line information, including things which aren't
        included there due to space considerations;

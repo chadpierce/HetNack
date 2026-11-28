@@ -1007,6 +1007,8 @@ temp_givit(int type, struct permonst *ptr)
 staticfn void
 givit(int type, struct permonst *ptr)
 {
+    long before = u.uprops[type].intrinsic;
+
     debugpline1("Attempting to give intrinsic %d", type);
 
     if (!should_givit(type, ptr) && !temp_givit(type, ptr))
@@ -1102,6 +1104,11 @@ givit(int type, struct permonst *ptr)
         debugpline0("Tried to give an impossible intrinsic");
         break;
     }
+    if (!(before & FROMOUTSIDE) && (u.uprops[type].intrinsic & FROMOUTSIDE))
+        note_intrinsic(type, "Gained from a corpse:");
+    else if ((type == ACID_RES || type == STONE_RES) && !before
+             && !u.uprops[type].extrinsic)
+        note_intrinsic(type, "Observed temporary");
 }
 
 staticfn void
@@ -1234,9 +1241,11 @@ cpostfx(int pm)
         if (HFast & INTRINSIC) {
             HFast &= ~INTRINSIC;
             You("seem slower.");
+            note_intrinsic(FAST, "Lost intrinsic:");
         } else {
             HFast |= FROMOUTSIDE;
             You("seem faster.");
+            note_intrinsic(FAST, "Gained from a corpse:");
         }
         break;
     case PM_LIZARD:

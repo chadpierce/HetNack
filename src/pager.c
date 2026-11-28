@@ -19,7 +19,7 @@ staticfn void look_at_monster(char *, char *, struct monst *,
                                                coordxy, coordxy) NONNULLARG13;
 /* lookat() can return Null */
 staticfn struct permonst *lookat(coordxy, coordxy, char *, char *) NONNULLPTRS;
-staticfn boolean checkfile(char *, struct permonst *, unsigned,
+staticfn boolean checkfile(char *, struct permonst *, struct obj *, unsigned,
                                                             char *) NO_NNARGS;
 staticfn int add_cmap_descr(int, int, int, int, coord,
                           const char *, const char *,
@@ -57,7 +57,7 @@ enum checkfileflags {
     chkfilNone     = 0,
     chkfilUsrTyped = 1,
     chkfilDontAsk  = 2,
-    chkfilIaCheck  = 4,
+    chkfilTypeOnly = 4,
 };
 
 static const char invisexplain[] = "remembered, unseen, creature",
@@ -386,6 +386,8 @@ look_at_object(
     boolean fakeobj = object_from_map(glyph, x, y, &otmp);
 
     if (otmp) {
+        if (!fakeobj)
+            read_shop_label(otmp);
         Strcpy(buf, (otmp->otyp != STRANGE_OBJECT)
                      ? distant_name(otmp, otmp->dknown ? doname_with_price
                                                        : doname_vague_quan)
@@ -801,17 +803,415 @@ lookat(coordxy x, coordxy y, char *buf, char *monbuf)
     return (pm && !Hallucination) ? pm : (struct permonst *) 0;
 }
 
-/* used to decide whether the context-sensitive inventory action menu for
-   item 'otmp' should include the "/ - look up this item" choice */
-boolean
-ia_checkfile(struct obj *otmp)
+staticfn const char *
+attack_form(int type)
 {
-    char itemnam[BUFSZ];
+    switch (type) {
+    case AT_NONE: return "Passive contact";
+    case AT_CLAW: return "Claw";
+    case AT_BITE: return "Bite";
+    case AT_KICK: return "Kick";
+    case AT_BUTT: return "Head butt";
+    case AT_TUCH: return "Touch";
+    case AT_STNG: return "Sting";
+    case AT_HUGS: return "Hug";
+    case AT_SPIT: return "Spit";
+    case AT_ENGL: return "Engulf";
+    case AT_BREA: return "Breath";
+    case AT_EXPL: return "Explosion";
+    case AT_BOOM: return "Death explosion";
+    case AT_GAZE: return "Gaze";
+    case AT_TENT: return "Tentacle";
+    case AT_WEAP: return "Weapon";
+    case AT_MAGC: return "Spell";
+    default: return "Attack";
+    }
+}
 
-    /* singular() of xname() of otmp is what "/i" looks up */
-    Strcpy(itemnam, singular(otmp, xname));
-    return checkfile(itemnam, (struct permonst *) 0,
-                     chkfilIaCheck | chkfilDontAsk, (char *) 0);
+const char *
+attack_effect(int type)
+{
+    switch (type) {
+    case AD_PHYS: return "physical";
+    case AD_MAGM: return "magic missile";
+    case AD_FIRE: return "fire";
+    case AD_COLD: return "cold";
+    case AD_SLEE: return "sleep";
+    case AD_DISN: return "disintegration";
+    case AD_ELEC: return "electricity";
+    case AD_DRST: return "strength poison";
+    case AD_ACID: return "acid";
+    case AD_BLND: return "blindness";
+    case AD_STUN: return "stun";
+    case AD_SLOW: return "slow";
+    case AD_PLYS: return "paralysis";
+    case AD_DRLI: return "level drain";
+    case AD_DREN: return "energy drain";
+    case AD_LEGS: return "leg injury";
+    case AD_STON: return "petrification";
+    case AD_STCK: return "sticking";
+    case AD_SGLD: return "gold theft";
+    case AD_SITM: return "item theft";
+    case AD_SEDU: return "seduction and theft";
+    case AD_TLPT: return "teleportation";
+    case AD_RUST: return "rust";
+    case AD_CONF: return "confusion";
+    case AD_DGST: return "digestion";
+    case AD_HEAL: return "healing";
+    case AD_WRAP: return "wrapping";
+    case AD_WERE: return "lycanthropy";
+    case AD_DRDX: return "dexterity drain";
+    case AD_DRCO: return "constitution drain";
+    case AD_DRIN: return "intelligence drain";
+    case AD_DISE: return "disease";
+    case AD_DCAY: return "decay";
+    case AD_SSEX: return "seduction";
+    case AD_HALU: return "hallucination";
+    case AD_DETH: return "touch of Death";
+    case AD_PEST: return "pestilence";
+    case AD_FAMN: return "famine";
+    case AD_SLIM: return "sliming";
+    case AD_ENCH: return "disenchantment";
+    case AD_CORR: return "corrosion";
+    case AD_POLY: return "polymorph";
+    case AD_CLRC: return "clerical spell";
+    case AD_SPEL: return "monster spell";
+    case AD_RBRE: return "random breath";
+    case AD_SAMU: return "Amulet theft";
+    case AD_CURS: return "curse";
+    default: return "special effect";
+    }
+}
+
+staticfn void
+monster_reference(winid win, struct permonst *pm)
+{
+    char buf[BUFSZ];
+    int i, prop;
+    boolean any = FALSE;
+
+    struct monst species = { 0 };
+
+    species.data = pm;
+    species.cham = NON_PM;
+    putstr(win, ATR_BOLD, pm->pmnames[NEUTRAL]);
+    Sprintf(buf, "Base level %d   Difficulty %u   Speed %d (normal %d)",
+            pm->mlevel, pm->difficulty, pm->mmove, NORMAL_SPEED);
+    putstr(win, 0, buf);
+    Sprintf(buf, "Armor class %d   Magic resistance %d", pm->ac, pm->mr);
+    putstr(win, 0, buf);
+    for (i = 0; i < NATTK; ++i) {
+        struct attack *atk = &pm->mattk[i];
+
+        if (!atk->aatyp && !atk->adtyp && !atk->damn && !atk->damd)
+            continue;
+        Sprintf(buf, "%s: %s", attack_form(atk->aatyp), attack_effect(atk->adtyp));
+        if (atk->damn && atk->damd)
+            Sprintf(eos(buf), " (%ud%u)", atk->damn, atk->damd);
+        else if (atk->damd)
+            Sprintf(eos(buf), " (level-dependent d%u)", atk->damd);
+        putstr(win, 0, buf);
+        any = TRUE;
+    }
+    if (!any)
+        putstr(win, 0, "No attacks.");
+    Strcpy(buf, "Elemental and status resistances: ");
+    any = FALSE;
+    for (prop = FIRE_RES; prop <= STONE_RES; ++prop) {
+        if (pm->mresists & res_to_mr(prop)) {
+            if (any)
+                Strcat(buf, ", ");
+            Strcat(buf, property_name(prop));
+            any = TRUE;
+        }
+    }
+    if (!any)
+        Strcat(buf, "none");
+    putstr(win, 0, buf);
+    if (resists_magm(&species))
+        putstr(win, 0, "Resists magic missiles.");
+    if (resists_drli(&species))
+        putstr(win, 0, "Resists level drain.");
+    if (hates_silver(pm))
+        putstr(win, 0, "Silver weapons deal extra damage.");
+    if (hates_blessings(pm))
+        putstr(win, 0, "Blessed weapons deal extra damage.");
+    putstr(win, 0, bigmonst(pm) ? "Use the large-target weapon damage."
+                                : "Use the small/medium-target weapon damage.");
+    if (is_flyer(pm))
+        putstr(win, 0, "Flies.");
+    if (passes_walls(pm))
+        putstr(win, 0, "Passes through walls.");
+    if (perceives(pm))
+        putstr(win, 0, "Sees invisible creatures.");
+    if (touch_petrifies(pm))
+        putstr(win, 0, "Bare-handed contact can petrify.");
+    if (pm == &mons[PM_FLOATING_EYE])
+        putstr(win, 0, "Its passive gaze can freeze a melee attacker. Use a ranged attack, reflection or free action.");
+    if (pm == &mons[PM_GREEN_SLIME])
+        putstr(win, 0, "Eating its glob can turn you into green slime.");
+    if (pm->geno & G_NOCORPSE) {
+        putstr(win, 0, "Normally leaves no corpse.");
+    } else {
+        Sprintf(buf, "Corpse nutrition: %u", pm->cnutrit);
+        putstr(win, 0, buf);
+        if (is_giant(pm))
+            putstr(win, 0, "Eating may increase strength.");
+        if (pm == &mons[PM_WRAITH])
+            putstr(win, 0, "Eating can grant an experience level.");
+        if (pm == &mons[PM_QUANTUM_MECHANIC])
+            putstr(win, 0, "Eating toggles intrinsic speed.");
+        if (pm == &mons[PM_LIZARD])
+            putstr(win, 0, "Eating stops petrification.");
+        if (poisonous(pm))
+            putstr(win, 0, "Poisonous flesh.");
+        if (acidic(pm))
+            putstr(win, 0, "Acidic flesh.");
+        if (flesh_petrifies(pm))
+            putstr(win, 0, "Petrifying flesh.");
+        for (prop = 1; prop <= LAST_PROP; ++prop) {
+            if (intrinsic_possible(prop, pm)) {
+                Sprintf(buf, "Eating may grant %s%s.", property_name(prop),
+                        prop == STONE_RES || prop == ACID_RES ? " temporarily" : "");
+                putstr(win, 0, buf);
+            }
+        }
+    }
+}
+
+staticfn void
+weapon_reference(winid win, struct obj *obj, const char *label)
+{
+    char buf[BUFSZ];
+    int sl, sh, ll, lh;
+
+    weapon_damage_range(obj, FALSE, &sl, &sh);
+    weapon_damage_range(obj, TRUE, &ll, &lh);
+    Snprintf(buf, sizeof buf, "%s: %s", label, obj->oartifact
+             ? artiname(obj->oartifact) : safe_typename(obj->otyp));
+    putstr(win, ATR_BOLD, buf);
+    Sprintf(buf, "Damage against small/medium %d-%d, large %d-%d",
+            sl, sh, ll, lh);
+    putstr(win, 0, buf);
+    Sprintf(buf, "Weapon hit bonus %+d   %s   Skill: %s",
+            objects[obj->otyp].oc_hitbon + obj->spe,
+            is_ammo(obj) ? "ammunition" : bimanual(obj) ? "two-handed" : "one-handed",
+            skill_name(abs(objects[obj->otyp].oc_skill)));
+    putstr(win, 0, buf);
+}
+
+staticfn const char *
+item_use_hint(int typ)
+{
+    switch (typ) {
+    case POT_HEALING:
+        return "Drink to heal 8 + 4d4 HP when uncursed. Blessing adds two dice, cursing removes two.";
+    case POT_EXTRA_HEALING:
+        return "Drink to heal 16 + 4d8 HP when uncursed. Blessing adds two dice, cursing removes two.";
+    case POT_FULL_HEALING:
+        return "Heals up to 400 HP and clears blindness and hallucination. Blessed can restore a lost level.";
+    case POT_GAIN_LEVEL:
+        return "Grants an experience level. Cursed attempts to move you up a dungeon level.";
+    case POT_GAIN_ABILITY:
+        return "Raises an attribute. Blessed can raise all attributes.";
+    case POT_RESTORE_ABILITY:
+        return "Restores drained attributes toward their previous maxima.";
+    case POT_BOOZE:
+        return "Provides nutrition and can confuse you.";
+    case POT_WATER:
+        return "Dip equipment into holy water to bless or uncurse it. Unholy water reverses this.";
+    case POT_ENLIGHTENMENT:
+        return "Reveals your attributes and magical properties when noncursed.";
+    case POT_FRUIT_JUICE:
+        return "Provides nutrition.";
+    case POT_MONSTER_DETECTION:
+        return "Reveals monsters on the current level.";
+    case POT_OBJECT_DETECTION:
+        return "Reveals objects on the current level.";
+    case POT_GAIN_ENERGY:
+        return "Changes current and maximum spell energy. A curse reverses the benefit.";
+    case POT_POLYMORPH:
+        return "Changes your form unless protected from polymorph.";
+    case POT_OIL:
+        return "Can be lit and thrown. Burning oil can damage items and creatures.";
+    case POT_ACID:
+        return "Corrosive when drunk or thrown. Drinking can halt petrification.";
+    case POT_SICKNESS:
+        return "Poison. Can also coat poisonable weapons.";
+    case SCR_ENCHANT_ARMOR:
+        return "Enchants a worn armor piece. Over-enchanting can destroy it.";
+    case SCR_DESTROY_ARMOR:
+        return "Can destroy a worn armor piece.";
+    case SCR_ENCHANT_WEAPON:
+        return "Enchants the wielded weapon. Over-enchanting can destroy it.";
+    case SCR_IDENTIFY:
+        return "Reveals full item details. Blessing can identify multiple possessions.";
+    case SCR_REMOVE_CURSE:
+        return "Uncurses worn equipment. Blessed also uncurses carried items.";
+    case SCR_CONFUSE_MONSTER:
+        return "Charges your hands to confuse monsters you hit.";
+    case SCR_SCARE_MONSTER:
+        return "Can frighten nearby monsters. A scroll on the ground can ward off many attackers.";
+    case SCR_CREATE_MONSTER:
+        return "Creates monsters near you.";
+    case SCR_TAMING:
+        return "Can tame or pacify nearby monsters.";
+    case SCR_GENOCIDE:
+        return "Removes a species from the game. Blessed can remove a class. Cursed can summon the target.";
+    case SCR_LIGHT:
+        return "Lights the surrounding area. Cursed can darken it.";
+    case SCR_TELEPORTATION:
+        return "Teleports you. Cursed or confused reading can teleport between levels.";
+    case SCR_GOLD_DETECTION:
+        return "Locates gold. Cursed reading can detect traps.";
+    case SCR_FOOD_DETECTION:
+        return "Locates food. Confusion changes the target.";
+    case SCR_MAGIC_MAPPING:
+        return "Maps the layout of the current level where mapping is allowed.";
+    case SCR_AMNESIA:
+        return "Causes loss of knowledge, including maps or spells.";
+    case SCR_FIRE:
+        return "Creates a fiery explosion.";
+    case SCR_EARTH:
+        return "Drops boulders or rocks. Standing beneath one can hurt.";
+    case SCR_PUNISHMENT:
+        return "Can attach an iron ball and chain to you.";
+    case SCR_CHARGING:
+        return "Recharges an item. Recharging some items repeatedly can make them explode.";
+    case SCR_STINKING_CLOUD:
+        return "Creates a hazardous gas cloud at a chosen location.";
+    case SCR_BLANK_PAPER:
+        return "Can be written on with a magic marker.";
+    case WAN_STASIS:
+        return "Suppresses teleportation on this level for 10 to 30 turns.";
+    case WAN_WISHING:
+        return "Grants a wish. Recharging more than once risks destroying it.";
+    case WAN_PROBING:
+        return "Reveals information about a target, including a monster's possessions.";
+    case WAN_CANCELLATION:
+        return "Cancels magic. A charged one inside a bag of holding can destroy the bag.";
+    case WAN_DIGGING:
+        return "Digs through suitable terrain. Zapping down can open a hole.";
+    case WAN_DEATH:
+        return "Fires a potentially lethal ray. Reflection can send it back at you.";
+    case WAN_SLEEP:
+        return "Fires a sleep ray. Sleep resistance protects against it.";
+    case WAN_FIRE:
+        return "Fires a fire ray. Can burn scrolls and books.";
+    case WAN_COLD:
+        return "Fires a cold ray. Can freeze water and shatter potions.";
+    case WAN_LIGHTNING:
+        return "Fires a lightning ray. Can blind and destroy rings or wands.";
+    case WAN_MAGIC_MISSILE:
+        return "Fires bouncing magic missiles.";
+    case WAN_STRIKING:
+        return "Strikes a target with force. Can break doors, boulders and fragile items.";
+    case WAN_OPENING:
+        return "Unlocks doors and containers.";
+    case WAN_LOCKING:
+        return "Locks doors and containers.";
+    case WAN_SECRET_DOOR_DETECTION:
+        return "Detects hidden doors and other nearby hidden features.";
+    case WAN_ENLIGHTENMENT:
+        return "Displays your attributes and magical properties.";
+    case WAN_TELEPORTATION:
+        return "Teleports a target where teleportation is allowed.";
+    case WAN_POLYMORPH:
+        return "Changes the form of a monster or object.";
+    case WAN_UNDEAD_TURNING:
+        return "Turns undead. Can revive corpses.";
+    case WAN_CREATE_MONSTER:
+        return "Creates monsters nearby.";
+    case WAN_NOTHING:
+        return "Has no ordinary zap effect.";
+    case BAG_OF_HOLDING:
+        return "Contents weigh half when uncursed, a quarter when blessed, and double when cursed. Nesting magical bags can destroy them.";
+    case BAG_OF_TRICKS:
+        return "Applying a charged bag releases monsters. Putting it in a bag of holding is dangerous.";
+    case LOADSTONE:
+        return "Heavy and usually cursed. A cursed loadstone resists being dropped.";
+    case LUCKSTONE:
+        return "Carrying one affects luck and its drift. Its blessing or curse matters.";
+    case UNICORN_HORN:
+        return "Apply a noncursed horn to treat several harmful conditions.";
+    default:
+        return NULL;
+    }
+}
+
+staticfn void
+item_reference(winid win, struct obj *obj, boolean type_only)
+{
+    struct objclass *oc = &objects[obj->otyp];
+    char buf[BUFSZ];
+    boolean saved_override = iflags.override_ID;
+    const char *hint = item_use_hint(obj->otyp);
+
+    if (type_only) {
+        putstr(win, ATR_BOLD, obj->oartifact ? artiname(obj->oartifact)
+                                             : safe_typename(obj->otyp));
+    } else {
+        iflags.override_ID = TRUE;
+        putstr(win, ATR_BOLD, doname(obj));
+        iflags.override_ID = saved_override;
+    }
+    Sprintf(buf, "Base price %ld zm   Weight %u   Material: %s",
+            arti_cost(obj), obj->owt, materialnm[oc->oc_material]);
+    putstr(win, 0, buf);
+    if (obj->oartifact)
+        artifact_reference(win, obj);
+    if (hint)
+        putstr(win, 0, hint);
+    if (oc->oc_oprop) {
+        Sprintf(buf, "Associated property: %s", property_name(oc->oc_oprop));
+        putstr(win, 0, buf);
+    }
+    if (obj->oclass == ARMOR_CLASS) {
+        struct obj *worn = wearmask_to_obj(armcat_to_wornmask(oc->oc_armcat));
+        int delta = (worn ? ARM_BONUS(worn) : 0) - ARM_BONUS(obj);
+
+        Sprintf(buf, "Armor bonus %+d   Magic cancellation %d",
+                ARM_BONUS(obj), oc->a_can);
+        putstr(win, 0, buf);
+        if (type_only)
+            return;
+        if (worn && worn != obj && worn->cursed)
+            putstr(win, 0, "The armor in this slot is cursed.");
+        if (is_shield(obj) && uwep && bimanual(uwep))
+            putstr(win, 0, "Free a hand before equipping this shield.");
+        if (worn == obj)
+            putstr(win, 0, "Currently worn.");
+        else if (abs(u.uac) == AC_MAX) {
+            Sprintf(buf, "Change from armor alone: %+d AC (current AC is capped)", delta);
+            putstr(win, 0, buf);
+        } else {
+            Snprintf(buf, sizeof buf, "Replacing %s: AC %d -> %d (lower is better)",
+                     worn ? actualoname(worn) : "empty slot", u.uac,
+                     LIMIT_TO_RANGE_INT(-AC_MAX, AC_MAX, u.uac + delta));
+            putstr(win, 0, buf);
+        }
+    } else if (obj->oclass == WEAPON_CLASS || is_weptool(obj)) {
+        weapon_reference(win, obj, "Inspecting");
+        if (!type_only && uwep && uwep != obj
+            && (uwep->oclass == WEAPON_CLASS || is_weptool(uwep)))
+            weapon_reference(win, uwep, "Wielded");
+        if (is_launcher(obj))
+            putstr(win, 0, "These are melee dice. Fired damage uses the ammunition.");
+        putstr(win, 0, "Base ranges include enchantment and erosion. Special effects vary.");
+    } else if (obj->otyp == CORPSE && ismnum(obj->corpsenm)) {
+        monster_reference(win, &mons[obj->corpsenm]);
+    } else if (obj->oclass == FOOD_CLASS) {
+        Sprintf(buf, "Base nutrition: %u", oc->oc_nutrition);
+        putstr(win, 0, buf);
+    } else if (obj->oclass == SPBOOK_CLASS && oc->oc_level > 0) {
+        Sprintf(buf, "Spell level %d   School: %s", oc->oc_level,
+                skill_name(oc->oc_skill));
+        putstr(win, 0, buf);
+    } else if (obj->oclass == WAND_CLASS) {
+        putstr(win, 0, oc->oc_dir == RAY ? "Ray wand"
+                       : oc->oc_dir == IMMEDIATE ? "Directional wand"
+                       : "Non-directional wand");
+    }
 }
 
 /*
@@ -830,6 +1230,7 @@ staticfn boolean
 checkfile(
     char *inp, /* string to look up */
     struct permonst *pm, /* monster type to look up (overrides 'inp') */
+    struct obj *item,
     unsigned chkflags,
     char *supplemental_name)
 {
@@ -837,16 +1238,26 @@ checkfile(
     char buf[BUFSZ], newstr[BUFSZ], givenname[BUFSZ];
     char *ep, *dbase_str;
     boolean user_typed_name = (chkflags & chkfilUsrTyped) != 0,
-            without_asking = (chkflags & chkfilDontAsk) != 0,
-            ia_checking = (chkflags & chkfilIaCheck) != 0;
+            without_asking = (chkflags & chkfilDontAsk) != 0;
     unsigned long txt_offset = 0L;
     winid datawin = WIN_ERR;
     boolean res = FALSE;
 
+    if (pm || item) {
+        if (!without_asking && !user_typed_name && y_n("Show details?") != 'y')
+            return FALSE;
+        without_asking = TRUE;
+        datawin = create_nhwindow(NHW_TEXT);
+        if (item)
+            item_reference(datawin, item, (chkflags & chkfilTypeOnly) != 0);
+        else
+            monster_reference(datawin, pm);
+        putstr(datawin, 0, "");
+    }
     fp = dlb_fopen(DATAFILE, "r");
     if (!fp) {
         pline("Cannot open 'data' file!");
-        return res;
+        goto checkfile_done;
     }
     /* If someone passed us garbage, prevent fault. */
     if (!inp || strlen(inp) > (BUFSZ - 1)) {
@@ -1074,10 +1485,8 @@ checkfile(
                         goto checkfile_done;
                     }
                     res = TRUE;
-                    if (ia_checking)
-                        goto checkfile_done;
-
-                    datawin = create_nhwindow(NHW_MENU);
+                    if (datawin == WIN_ERR)
+                        datawin = create_nhwindow(NHW_MENU);
                     for (i = 0; i < entry_count; i++) {
                         /* room for 1-tab or 8-space prefix + BUFSZ-1 + \0 */
                         char tabbuf[BUFSZ + 8], *tp;
@@ -1112,7 +1521,7 @@ checkfile(
                     display_nhwindow(datawin, FALSE);
                     destroy_nhwindow(datawin), datawin = WIN_ERR;
                 }
-            } else if (user_typed_name && pass == 0 && !pass1found_in_file) {
+            } else if (user_typed_name && !item && !pm && pass == 0 && !pass1found_in_file) {
                 pline("You don't have any information on those things.");
             }
         }
@@ -1122,9 +1531,12 @@ checkfile(
  bad_data_file:
     impossible("'data' file in wrong format or corrupted");
  checkfile_done:
-    if (datawin != WIN_ERR)
+    if (datawin != WIN_ERR) {
+        display_nhwindow(datawin, TRUE);
         destroy_nhwindow(datawin);
-    (void) dlb_fclose(fp);
+    }
+    if (fp)
+        (void) dlb_fclose(fp);
     return res;
 }
 
@@ -1839,11 +2251,11 @@ do_look(int mode, coord *click_cc)
             *out_str = '\0';
             for (invobj = gi.invent; invobj; invobj = invobj->nobj)
                 if (invobj->invlet == invlet) {
-                    Strcpy(out_str, singular(invobj, xname));
+                    Strcpy(out_str, actualoname(invobj));
                     break;
                 }
             if (*out_str)
-                (void) checkfile(out_str, pm, chkfilUsrTyped | chkfilDontAsk,
+                (void) checkfile(out_str, pm, invobj, chkfilUsrTyped | chkfilDontAsk,
                                  (char *) 0);
             return ECMD_OK;
           }
@@ -1858,7 +2270,39 @@ do_look(int mode, coord *click_cc)
                 return ECMD_OK;
 
             if (out_str[1]) { /* user typed in a complete string */
-                (void) checkfile(out_str, pm,  chkfilUsrTyped | chkfilDontAsk,
+                const char *rest = NULL;
+                int mon = name_to_monplus(out_str, &rest, NULL);
+
+                struct obj example = { 0 }, *item = NULL;
+                short typ;
+                const char *artifact;
+
+                pm = mon >= LOW_PM && rest && !*rest ? &mons[mon] : NULL;
+                if (!pm) {
+                    artifact = artifact_name(out_str, &typ, FALSE);
+                    if (artifact) {
+                        for (i = 1; i <= NROFARTIFACTS; ++i)
+                            if (!strcmp(artiname(i), artifact)) {
+                                example.oartifact = i;
+                                break;
+                            }
+                    } else {
+                        for (typ = FIRST_OBJECT; typ < NUM_OBJECTS; ++typ)
+                            if (OBJ_NAME(objects[typ])
+                                && !strcmpi(out_str, safe_typename(typ)))
+                                break;
+                    }
+                    if (typ < NUM_OBJECTS) {
+                        example.otyp = typ;
+                        example.oclass = objects[typ].oc_class;
+                        example.owt = objects[typ].oc_weight;
+                        example.corpsenm = NON_PM;
+                        example.quan = 1L;
+                        item = &example;
+                    }
+                }
+                (void) checkfile(out_str, pm, item,
+                                 chkfilUsrTyped | chkfilDontAsk | chkfilTypeOnly,
                                  (char *) 0);
                 return ECMD_OK;
             }
@@ -1904,7 +2348,7 @@ do_look(int mode, coord *click_cc)
      */
     do {
         /* Reset some variables. */
-        pm = (struct permonst *) 0;
+        supplemental_pm = NULL;
         out_str[0] = '\0';
 
         if (from_screen || clicklook) {
@@ -1951,9 +2395,20 @@ do_look(int mode, coord *click_cc)
                 && !clicklook) {
                 char temp_buf[BUFSZ], supplemental_name[BUFSZ];
 
+                struct obj *item = NULL;
+
                 supplemental_name[0] = '\0';
                 Strcpy(temp_buf, firstmatch);
-                (void) checkfile(temp_buf, pm,
+                if (from_screen && cansee(cc.x, cc.y) && !Hallucination
+                    && glyph_is_object(glyph_at(cc.x, cc.y))
+                    && !m_at(cc.x, cc.y)) {
+                    item = svl.level.objects[cc.x][cc.y];
+                    if (item && item->otyp != glyph_to_obj(glyph_at(cc.x, cc.y)))
+                        item = NULL;
+                }
+                if (item)
+                    Strcpy(temp_buf, actualoname(item));
+                (void) checkfile(temp_buf, supplemental_pm, item,
                                  (ans == LOOK_VERBOSE) ? chkfilDontAsk
                                                        : chkfilNone,
                                  supplemental_name);

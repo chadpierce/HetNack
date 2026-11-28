@@ -1,0 +1,10 @@
+# Single-user Linux tty playtest, using the standard minimal build.
+#-PRE
+#-INCLUDE ../linux-minimal
+PREFIX=$(wildcard ~)/.local/share/hetnack-playtest
+CFLAGS+=-DCOMPRESS=\"/usr/bin/gzip\" -DCOMPRESS_EXTENSION=\".gz\"
+SYSCONFCREATE=sed 's/^WIZARDS=.*/WIZARDS=$(shell id -un)/' sys/unix/sysconf > $(INSTDIR)/sysconf
+SYSCONFINSTALL=$(SYSCONFCREATE)
+SYSCONFENSURE=test -f $(INSTDIR)/sysconf || $(SYSCONFCREATE)
+POSTUPDATE=cp test/hetnack-shop.lua $(INSTDIR)/
+POSTINSTALL=$(POSTUPDATE)

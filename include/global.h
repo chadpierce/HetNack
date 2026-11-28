@@ -498,6 +498,7 @@ extern struct nomakedefs_s nomakedefs;
 #define unmeta(c) (0x7f & (c))
 
 /* Game log message type flags */
+#define LL_INTRINSIC  0x10000L /* observed change in an intrinsic */
 #define LL_NONE       0x0000L /* No message is livelogged */
 #define LL_WISH       0x0001L /* Report stuff people type at the wish prompt */
 #define LL_ACHIEVE    0x0002L /* Achievements bitfield + invocation, planes */

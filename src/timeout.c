@@ -114,6 +114,19 @@ static const struct propname {
 };
 
 const char *
+property_name(int prop)
+{
+    int i;
+
+    if (prop == FAST)
+        return "speed";
+    for (i = 0; propertynames[i].prop_name; ++i)
+        if (propertynames[i].prop_num == prop)
+            return propertynames[i].prop_name;
+    return "unknown property";
+}
+
+const char *
 property_by_index(int idx, int *propertynum)
 {
     if (!IndexOkT(idx, propertynames))
