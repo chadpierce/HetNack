@@ -12,7 +12,8 @@ Play in a browser
 -----------------
 
 Open https://urthfall.net/hetnack/ and sign in with your Urthfall account.
-The terminal supports keyboard and touch controls. Use Save and confirm to
+The terminal fills the browser viewport. Play with a physical keyboard.
+Press Shift+S and confirm to
 resume the character later from another browser. Web saves live on the
 server. See web/README.md for the browser service and deployment layout.
 

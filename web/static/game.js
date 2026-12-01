@@ -1,6 +1,5 @@
 const el = id => document.getElementById(id);
-let register = false, socket, term, zoom = false, signedIn = false;
-const coarse = matchMedia("(pointer: coarse)");
+let register = false, socket, term, signedIn = false;
 const status = message => { el("status").textContent = message; };
 function mode(creating) {
   register = creating;
@@ -30,61 +29,53 @@ function send(keys) {
   if (socket && socket.readyState === WebSocket.OPEN) socket.send(keys);
 }
 function sizeTerminal() {
-  if (!term) return;
-  const available = el("viewport").clientWidth - 12;
-  term.options.fontSize = zoom ? 20 : Math.max(6, Math.min(21, Math.floor(available / (80 * 0.61))));
-
+  const viewport = el("viewport");
+  if (!term || viewport.hidden) return;
+  const screen = term.element.querySelector(".xterm-screen");
+  if (!screen.offsetWidth || !screen.offsetHeight) return;
+  const scale = Math.min(viewport.clientWidth / screen.offsetWidth,
+                         viewport.clientHeight / screen.offsetHeight);
+  el("terminal").style.transform = `translate(-50%, -50%) scale(${scale})`;
 }
 function connect() {
   if (socket && socket.readyState < WebSocket.CLOSING) return;
   el("start").hidden = true;
   status("Connecting…");
-  if (!term) {
-    term = new Terminal({cols:80, rows:24, fontFamily:"monospace", scrollback:400,
-      cursorBlink:true, theme:{background:"#0a0d0b",foreground:"#e8e7db"}});
-    term.open(el("terminal"));
-    term.onData(send);
-  }
-  term.reset();
-  sizeTerminal();
   socket = new WebSocket("wss://" + location.host + "/hetnack/api/play");
   socket.binaryType = "arraybuffer";
   socket.onopen = () => {
-    status("Arrow keys or the pad to move. Press ? for game help.");
-    if (!coarse.matches) term.focus();
+    document.querySelector("main").hidden = true;
+    el("viewport").hidden = false;
+    if (!term) {
+      term = new Terminal({cols:80, rows:24, fontFamily:"monospace", fontSize:24,
+        scrollback:400, cursorBlink:true, theme:{background:"#0a0d0b",foreground:"#e8e7db"}});
+      term.open(el("terminal"));
+      term.textarea.setAttribute("inputmode", "none");
+      term.onData(send);
+      new ResizeObserver(sizeTerminal).observe(term.element.querySelector(".xterm-screen"));
+    }
+    term.reset();
+    sizeTerminal();
+    term.focus();
   };
   socket.onmessage = e => term.write(new Uint8Array(e.data));
   socket.onclose = e => {
+    el("viewport").hidden = true;
+    document.querySelector("main").hidden = false;
     if (!signedIn) return;
     el("start").hidden = false;
+    el("start").focus();
     el("start").textContent = e.code === 1000 ? "Play again" : "Reconnect";
     status(e.code === 1000 ? "Game session finished." : "Disconnected. Close any other HetNack tab and reconnect.");
   };
 }
 el("start").onclick = async () => { try { await session(); } catch (e) { status(e.message); } };
-el("zoom").onclick = () => { zoom = !zoom; el("zoom").textContent = zoom ? "Fit screen" : "Zoom in"; sizeTerminal(); };
-el("keyboard").onclick = () => term?.focus();
-el("save").onclick = () => { send("S"); if (!coarse.matches) term?.focus(); };
 el("logout").onclick = async () => {
   signedIn = false;
   if (socket) socket.close();
   await fetch("/logout");
   location.reload();
 };
-function keyButtons(parent, pairs) {
-  for (const [name,key,label] of pairs) {
-    const b = document.createElement("button");
-    b.textContent = name;
-    if (label) b.setAttribute("aria-label",label);
-    b.onpointerdown = e => e.preventDefault();
-    b.onclick = () => { send(key); if (!coarse.matches) term?.focus(); };
-    parent.appendChild(b);
-  }
-}
-keyButtons(el("dpad"),[["↖","y","Northwest"],["↑","k","North"],["↗","u","Northeast"],
-  ["←","h","West"],["·",".","Wait"],["→","l","East"],["↙","b","Southwest"],["↓","j","South"],["↘","n","Southeast"]]);
-keyButtons(el("actions"),[["Enter","\r"],["Space"," "],["Esc","\x1b"],["Yes","y"],["No","n"],
-  ["Inventory","i"],["Pick up",","],["Search","s"],["Look",":"],["Up","<"],["Down",">"],["Help","?"]]);
 window.addEventListener("resize", sizeTerminal);
 async function session() {
   const r = await fetch("api/session", {cache:"no-store"});
@@ -96,9 +87,7 @@ async function session() {
     return;
   }
   if (!r.ok) throw Error("Account service unavailable. Reload to retry.");
-  const data = await r.json();
   signedIn = true;
-  el("who").textContent = data.player;
   el("login").hidden = true;
   el("game").hidden = false;
   connect();
