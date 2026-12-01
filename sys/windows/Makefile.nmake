@@ -654,7 +654,7 @@ LUA_FILES = $(DAT)asmodeus.lua $(DAT)baalz.lua $(DAT)bigrm-1.lua \
 	$(DAT)minetn-1.lua $(DAT)minetn-2.lua $(DAT)minetn-3.lua \
 	$(DAT)minetn-4.lua $(DAT)minetn-5.lua $(DAT)minetn-6.lua \
 	$(DAT)minetn-7.lua $(DAT)oracle.lua $(DAT)orcus.lua \
-	$(DAT)sanctum.lua $(DAT)soko1-1.lua $(DAT)soko1-2.lua \
+	$(DAT)sanctum.lua $(DAT)soko5-1.lua $(DAT)soko1-1.lua $(DAT)soko1-2.lua \
 	$(DAT)soko2-1.lua $(DAT)soko2-2.lua $(DAT)soko3-1.lua \
 	$(DAT)soko3-2.lua $(DAT)soko4-1.lua $(DAT)soko4-2.lua \
 	$(DAT)tower1.lua $(DAT)tower2.lua $(DAT)tower3.lua \

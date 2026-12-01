@@ -749,6 +749,7 @@ static struct level_map {
                   { "wizard3", &wiz3_level },
                   { "minend", &mineend_level },
                   { "soko1", &sokoend_level },
+                  { "soko5", &sokoend_level },
                   { X_START, &qstart_level },
                   { X_LOCATE, &qlocate_level },
                   { X_GOAL, &nemesis_level },
@@ -2939,7 +2940,10 @@ interest_mapseen(mapseen *mptr)
        climb out on the far side on the first Sokoban level; also, wizard
        mode overrides teleport restrictions) */
     if (In_sokoban(&mptr->lev)
-        && (In_sokoban(&u.uz) || !mptr->flags.sokosolved))
+        && (In_sokoban(&u.uz)
+            || (dunlevs_in_dungeon(&mptr->lev) == 1
+                    ? svc.context.achieveo.soko_prize_oid != 0
+                    : !mptr->flags.sokosolved)))
         return TRUE;
     /* when in the endgame, list all endgame levels visited, whether they
        have annotations or not, so that #overview doesn't become extremely
@@ -3675,8 +3679,12 @@ print_mapseen(
     if (mptr->flags.oracle) {
         Sprintf(buf, "%sOracle of Delphi.", PREFIX);
     } else if (In_sokoban(&mptr->lev)) {
-        Sprintf(buf, "%s%s.", PREFIX,
-                mptr->flags.sokosolved ? "Solved" : "Unsolved");
+        const char *status = mptr->flags.sokosolved ? "Solved" : "Unsolved";
+
+        if (dunlevs_in_dungeon(&mptr->lev) == 1)
+            status = svc.context.achieveo.soko_prize_oid
+                         ? "Zoo heist unfinished" : "Escaped with the zoo prize";
+        Sprintf(buf, "%s%s.", PREFIX, status);
     } else if (mptr->flags.bigroom) {
         Sprintf(buf, "%sA very big room.", PREFIX);
     } else if (mptr->flags.roguelevel) {

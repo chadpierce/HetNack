@@ -56,6 +56,7 @@ local special_levels = {
 "oracle",
 "orcus",
 "sanctum",
+"soko5-1",
 "soko1-1",
 "soko1-2",
 "soko2-1",

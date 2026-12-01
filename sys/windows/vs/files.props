@@ -112,6 +112,7 @@
     <Luafiles Include = "Sam-loca.lua"/>
     <Luafiles Include = "Sam-strt.lua"/>
     <Luafiles Include = "sanctum.lua"/>
+    <Luafiles Include = "soko5-1.lua"/>
     <Luafiles Include = "soko1-1.lua"/>
     <Luafiles Include = "soko1-2.lua"/>
     <Luafiles Include = "soko2-1.lua"/>

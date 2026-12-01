@@ -433,7 +433,7 @@ LUALIST = air Arc-fila Arc-filb Arc-goal Arc-loca Arc-strt \
 	orcus Pri-fila Pri-filb Pri-goal Pri-loca Pri-strt \
 	quest Ran-fila Ran-filb Ran-goal Ran-loca Ran-strt \
 	Rog-fila Rog-filb Rog-goal Rog-loca Rog-strt Sam-fila \
-	Sam-filb Sam-goal Sam-loca Sam-strt sanctum soko1-1 \
+	Sam-filb Sam-goal Sam-loca Sam-strt sanctum soko5-1 soko1-1 \
 	soko1-2 soko2-1 soko2-2 soko3-1 soko3-2 soko4-1 \
 	soko4-2 themerms Tou-fila Tou-filb Tou-goal Tou-loca \
 	Tou-strt tower1 tower2 tower3 Val-fila Val-filb \

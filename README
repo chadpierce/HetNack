@@ -63,10 +63,12 @@ Things to try:
   The matching potion outside the shop is now identified for this run.
   Check discoveries with the backslash key. Check price, billing and
   identification separately by inspecting, picking up and returning stock.
-* Use #wizloaddes with "soko4-1" to preview the vault. In ordinary games
-  it is one of the two Sokoban entrance variants. Try the guarded passage
-  and the dart gallery. Normal branch travel leads to the original upper
-  floors and prize. Direct wizard loading previews only the floor layout.
+* In a fresh wizard game press Ctrl-V and enter "soko5" to visit the
+  Monster Zoo Heist. Pick up the prize to sound the alarm. Return to the
+  main dungeon with it for the one-time 320 XP escape reward. Try dropping
+  the prize and leaving empty-handed, then coming back for it. Ctrl-O
+  shows whether you have escaped with the prize. In a regular game the
+  branch stairs are on the dungeon floor below the Oracle.
 
 Develop a HetNack feature
 -------------------------

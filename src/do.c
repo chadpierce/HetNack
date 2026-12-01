@@ -1951,6 +1951,15 @@ goto_level(
         }
     }
 
+    if (In_sokoban(&u.uz0) && !In_sokoban(&u.uz)
+        && dunlevs_in_dungeon(&u.uz0) == 1
+        && svc.context.achieveo.soko_prize_oid
+        && o_on(svc.context.achieveo.soko_prize_oid, gi.invent)) {
+        svc.context.achieveo.soko_prize_oid = 0;
+        You("escape with the zoo prize!");
+        more_experienced(320L, 0);
+        newexplevel();
+    }
     temperature_change_msg(prev_temperature);
 
     /* this was originally done earlier; moved here to be logged after

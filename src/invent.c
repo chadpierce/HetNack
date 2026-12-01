@@ -998,9 +998,34 @@ addinv_core1(struct obj *obj)
         svc.context.achieveo.mines_prize_oid = 0; /* done w/ luckstone o_id */
         obj->nomerge = 0; /* was set in create_object(sp_lev.c) */
     } else if (is_soko_prize(obj)) {
-        record_achievement(ACH_SOKO_PRIZE);
-        svc.context.achieveo.soko_prize_oid = 0; /* done w/ bag/amulet o_id */
-        obj->nomerge = 0; /* (got set in sp_lev.c) */
+        obj->nomerge = 0;
+        if (dunlevs_in_dungeon(&sokoend_level) == 1) {
+            int i;
+            coordxy x, y;
+
+            /* The achievement survives saving, dropping the prize, and
+               restoring. Keep the object ID until the successful escape. */
+            for (i = 0; u.uachieved[i]; ++i)
+                if (u.uachieved[i] == ACH_SOKO_PRIZE)
+                    return;
+            record_achievement(ACH_SOKO_PRIZE);
+            if (!Is_sokoend_level(&u.uz))
+                return;
+            for (x = 1; x < COLNO; ++x)
+                for (y = 0; y < ROWNO; ++y)
+                    if (IS_DOOR(levl[x][y].typ)
+                        && levl[x][y].doormask == D_LOCKED) {
+                        levl[x][y].doormask = D_ISOPEN;
+                        recalc_block_point(x, y);
+                        newsym(x, y);
+                    }
+            pline("An alarm sounds! The zoo gates swing open.");
+            aggravate();
+        } else {
+            /* An older save can still contain the four-floor branch. */
+            record_achievement(ACH_SOKO_PRIZE);
+            svc.context.achieveo.soko_prize_oid = 0;
+        }
     }
 }
 

@@ -217,32 +217,11 @@ dungeon = {
    },
    {
       name = "Sokoban",
-      base = 4,
+      base = 1,
       alignment = "neutral",
       flags = { "mazelike" },
       entry = -1,
-      levels = {
-         {
-            name = "soko1",
-            base = 1,
-            nlevels = 2
-         },
-         {
-            name = "soko2",
-            base = 2,
-            nlevels = 2
-         },
-         {
-            name = "soko3",
-            base = 3,
-            nlevels = 2
-         },
-         {
-            name = "soko4",
-            base = 4,
-            nlevels = 2
-         },
-      }
+      levels = { { name = "soko5", base = 1, nlevels = 1 } }
    },
    {
       name = "Fort Ludios",

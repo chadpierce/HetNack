@@ -1659,6 +1659,7 @@
 				"$(NH_DAT_DIR)/Sam-loca.lua",
 				"$(NH_DAT_DIR)/Sam-strt.lua",
 				"$(NH_DAT_DIR)/sanctum.lua",
+				"$(NH_DAT_DIR)/soko5-1.lua",
 				"$(NH_DAT_DIR)/soko1-1.lua",
 				"$(NH_DAT_DIR)/soko1-2.lua",
 				"$(NH_DAT_DIR)/soko2-1.lua",
