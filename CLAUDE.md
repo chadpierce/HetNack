@@ -1,7 +1,7 @@
 # Working on HetNack
 
-HetNack is Chad Pierce's NetHack fork. Its integration branch is
-`NetHack-5.0`. Use feature branches for fork development. The [README](README)
+HetNack is a NetHack fork that removes annoyances and adds quality-of-life
+features. Its integration branch is `NetHack-5.0`. Use feature branches for fork development. The [README](README)
 covers checkout, the fork deploy key, and the feature workflow.
 
 Keep all Git and GitHub operations within `chadpierce/HetNack`. Use `origin`
