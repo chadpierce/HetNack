@@ -1,0 +1,22 @@
+[Unit]
+Description=HetNack browser game sessions
+After=network.target urthfall-web.service
+[Service]
+User=hetnack
+Group=hetnack
+ExecStart=/usr/bin/python3 /opt/hetnack/web/server.py
+StateDirectory=hetnack
+StateDirectoryMode=0700
+Environment=PYTHONUNBUFFERED=1
+Restart=on-failure
+KillMode=mixed
+TimeoutStopSec=20
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+UMask=0077
+MemoryMax=280M
+TasksMax=128
+[Install]
+WantedBy=multi-user.target

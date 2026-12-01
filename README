@@ -8,6 +8,14 @@ Keep all pushes, issues, and any pull requests within chadpierce/HetNack.
 The NetHack project notes below describe the original project. Use the
 HetNack workflow here for fork development and reporting bugs.
 
+Play in a browser
+-----------------
+
+Open https://urthfall.net/hetnack/ and sign in with your Urthfall account.
+The terminal supports keyboard and touch controls. Use Save and confirm to
+resume the character later from another browser. Web saves live on the
+server. See web/README.md for the browser service and deployment layout.
+
 Maintainer checkout
 -------------------
 

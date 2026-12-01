@@ -1,0 +1,5 @@
+WIZARDS=disabled-web-operator
+EXPLORERS=disabled-web-operator
+MAXPLAYERS=0
+PANICTRACE_GDB=0
+PANICTRACE_LIBC=0

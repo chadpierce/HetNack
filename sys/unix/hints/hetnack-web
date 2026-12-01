@@ -1,0 +1,8 @@
+# Single-player tty engine served in an isolated account directory.
+#-PRE
+#-INCLUDE ../linux-minimal
+CFLAGS+=-DNOSHELL -DNOSUSPEND -DCOMPRESS=\"/usr/bin/gzip\" -DCOMPRESS_EXTENSION=\".gz\"
+PREFIX=/opt/hetnack/engine
+SYSCONFCREATE=cp web/sysconf $(INSTDIR)/sysconf
+SYSCONFINSTALL=$(SYSCONFCREATE)
+SYSCONFENSURE=test -f $(INSTDIR)/sysconf || $(SYSCONFCREATE)
