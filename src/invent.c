@@ -1011,10 +1011,14 @@ addinv_core1(struct obj *obj)
             record_achievement(ACH_SOKO_PRIZE);
             if (!Is_sokoend_level(&u.uz))
                 return;
-            for (x = 1; x < COLNO; ++x)
+            /* The alarm operates pen gates set into the iron bars. */
+            for (x = 1; x < COLNO - 1; ++x)
                 for (y = 0; y < ROWNO; ++y)
                     if (IS_DOOR(levl[x][y].typ)
-                        && levl[x][y].doormask == D_LOCKED) {
+                        && (levl[x][y].doormask == D_LOCKED
+                            || levl[x][y].doormask == D_CLOSED)
+                        && (levl[x - 1][y].typ == IRONBARS
+                            || levl[x + 1][y].typ == IRONBARS)) {
                         levl[x][y].doormask = D_ISOPEN;
                         recalc_block_point(x, y);
                         newsym(x, y);
