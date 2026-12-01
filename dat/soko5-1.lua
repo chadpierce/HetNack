@@ -23,6 +23,9 @@ des.map([[
 ]])
 des.region(selection.area(0, 0, 34, 17), "lit")
 des.levregion({ region = { 2, 8, 2, 8 }, type = "branch" })
+-- Level teleports use arrival regions instead of the branch stairs.
+des.teleport_region({ region = { 1, 7, 3, 9 }, dir = "both" })
+des.message("Zoo entrance. Keeper Walk leads north, Public Gallery south. Both reach the prize to the east.")
 
 -- Ordinary fire doors can be closed behind the player on the public route.
 des.door("closed", 11, 13)
