@@ -1,8 +1,9 @@
 HetNack
 -------
 
-HetNack is Chad Pierce's fork of NetHack. The default branch, NetHack-5.0,
-holds both HetNack features and merges from the official NetHack-5.0 branch.
+HetNack is a NetHack fork that removes annoyances and adds quality-of-life
+features. The default branch, NetHack-5.0, holds both HetNack features and
+merges from the official NetHack-5.0 branch.
 Keep all pushes, issues, and any pull requests within chadpierce/HetNack.
 The NetHack project notes below describe the original project. Use the
 HetNack workflow here for fork development and reporting bugs.
